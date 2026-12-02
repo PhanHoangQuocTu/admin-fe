@@ -11,4 +11,4 @@
 - Verify UI changes in a real browser when a browser tool is available: start `pnpm dev` (or `pnpm storybook`), load the page, check the console is empty, then stop the server. Test both `/health` and `/vi/health` for anything translated.
 - Run the full definition of done (`pnpm lint`, `pnpm format:check`, `pnpm type-check`, `pnpm test`, plus `pnpm build` or `pnpm build-storybook` when relevant) and report the actual results. Do not claim success from a partial run.
 - Commits: never add a `Co-Authored-By` trailer or any AI attribution, even if a default setting suggests it. Only commit when asked.
-- When a request is ambiguous about scope (new dependency, new env variable, new locale), ask before adding it. The boilerplate stays minimal on purpose.
+- When a request is ambiguous about scope (new dependency, new env variable, new locale), clarify material changes before implementing them.

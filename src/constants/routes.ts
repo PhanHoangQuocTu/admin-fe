@@ -1,10 +1,17 @@
 export const ROUTES = {
   HOME: '/',
   HEALTH: '/health',
+  SIGN_IN: '/auth',
+  DASHBOARD: '/dashboard',
+  USERS: '/users',
+  USER_TRACKING: '/user-tracking',
+  ADMINS: '/admins',
+  ROLES: '/roles',
+  SETTINGS: '/settings',
 } as const;
 
 /** Routes listed in `sitemap.xml`. Operational pages (e.g. health) are left out on purpose. */
-export const INDEXABLE_ROUTES: string[] = [ROUTES.HOME];
+export const INDEXABLE_ROUTES: string[] = [];
 
 /**
  * Replace `:param` placeholders of a route.

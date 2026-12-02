@@ -1,5 +1,5 @@
 {
-  "appName": "Frontend Boilerplate",
+  "appName": "Trang quản trị",
   "language": "Ngôn ngữ",
   "theme": {
     "label": "Giao diện",
@@ -21,8 +21,8 @@
     "error": "Đã có lỗi xảy ra"
   },
   "home": {
-    "title": "Next.js frontend boilerplate",
-    "description": "Next.js 16, React 19, Tailwind v4, shadcn/ui, next-intl, TanStack Query và Zustand. Sẵn sàng cho dự án tiếp theo của bạn.",
+    "title": "Trang quản trị",
+    "description": "Quản lý người dùng, tài khoản quản trị viên và quyền truy cập.",
     "openHealth": "Mở trang health"
   },
   "notFound": {
@@ -34,8 +34,22 @@
     "description": "Có lỗi không mong muốn. Bạn có thể thử lại."
   },
   "seo": {
-    "siteName": "Frontend Boilerplate",
-    "defaultTitle": "Frontend Boilerplate: Next.js, shadcn/ui, i18n",
-    "description": "Boilerplate frontend Next.js sẵn sàng production với shadcn/ui, next-intl, TanStack Query, Zustand, Docker và CI."
+    "siteName": "Trang quản trị",
+    "defaultTitle": "Trang quản trị",
+    "description": "Quản lý tài khoản người dùng và quản trị viên."
+  },
+  "validation": {
+    "required": "Vui lòng nhập {field}.",
+    "email": "Vui lòng nhập địa chỉ email hợp lệ.",
+    "invalid": "Vui lòng nhập giá trị hợp lệ cho trường {field}.",
+    "characters": "{field} chứa ký tự không được hỗ trợ.",
+    "tooShort": "{field} cần ít nhất {limit} ký tự.",
+    "tooLong": "{field} chỉ được tối đa {limit} ký tự.",
+    "passwordMismatch": "Vui lòng nhập lại đúng mật khẩu mới.",
+    "passwordIncorrect": "Mật khẩu hiện tại không chính xác.",
+    "passwordUnchanged": "Mật khẩu mới phải khác mật khẩu hiện tại.",
+    "passwordCommon": "Mật khẩu này được dùng phổ biến. Vui lòng chọn mật khẩu khác.",
+    "passwordVariety": "Vui lòng chọn mật khẩu có nhiều ký tự khác nhau hơn.",
+    "passwordPersonal": "Vui lòng chọn mật khẩu không chứa họ tên hoặc email của bạn."
   }
 }

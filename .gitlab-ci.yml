@@ -47,7 +47,6 @@ quality:
       - storybook-static
 
 # This publishing job needs a runner that supports rootless BuildKit.
-# Replace or remove the JSONPlaceholder build argument when removing the posts demo.
 dockerize:
   stage: dockerize
   image:
@@ -74,5 +73,4 @@ dockerize:
       --local dockerfile="$CI_PROJECT_DIR/docker"
       --opt build-arg:NEXT_PUBLIC_APP_ENV="${NEXT_PUBLIC_APP_ENV:-production}"
       --opt build-arg:NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL:-http://localhost:3000}"
-      --opt build-arg:NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://jsonplaceholder.typicode.com}"
       --output "type=image,\"name=$image_names\",push=true"

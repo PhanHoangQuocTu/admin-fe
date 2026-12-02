@@ -12,13 +12,6 @@
     "checkedAt": "Last checked",
     "latency": "Round-trip latency"
   },
-  "proxy": {
-    "title": "Proxy example",
-    "description": "Posts fetched from the browser through the BFF route handler (/api/posts), which forwards to the backend.",
-    "empty": "No posts returned.",
-    "error": "Could not load the posts demo.",
-    "proxyHint": "The same data is also available at /proxy/posts."
-  },
   "autoRefresh": "Auto-refresh every {seconds}s",
   "error": "Could not load health status",
   "statusLabel": "Status"

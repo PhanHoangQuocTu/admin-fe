@@ -7,9 +7,7 @@ const emptyToUndefined = (value: string | undefined) => (value === '' ? undefine
 const envSchema = z.object({
   APP_ENV: z.enum(AppEnv).default(AppEnv.DEVELOPMENT),
   /** Public origin of this app. Used for canonical URLs, sitemap and Open Graph. */
-  APP_URL: z.string().default('http://localhost:3000'),
-  /** Backend origin for BFF calls. Replace or remove the JSONPlaceholder default when removing the posts demo. */
-  API_URL: z.string().default('https://jsonplaceholder.typicode.com'),
+  APP_URL: z.string().default('http://localhost:3001'),
   /** Injected by `next.config.ts` from package.json. */
   APP_VERSION: z.string().default('0.0.0'),
 });
@@ -23,7 +21,6 @@ const envSchema = z.object({
 export const env = envSchema.parse({
   APP_ENV: emptyToUndefined(process.env.NEXT_PUBLIC_APP_ENV),
   APP_URL: emptyToUndefined(process.env.NEXT_PUBLIC_APP_URL)?.replace(/\/$/, ''),
-  API_URL: emptyToUndefined(process.env.NEXT_PUBLIC_API_URL)?.replace(/\/$/, ''),
   APP_VERSION: emptyToUndefined(process.env.APP_VERSION),
 });
 

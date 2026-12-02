@@ -1,7 +1,7 @@
 {
-  "name": "frontend-boilerplate",
+  "name": "admin-fe",
   "version": "0.1.0",
-  "description": "Production-ready Next.js frontend boilerplate",
+  "description": "Admin Console for account management, permissions, and user activity.",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -9,7 +9,7 @@
   },
   "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1 --port 3001",
     "build": "node scripts/run-framework.mjs next build",
     "start": "node scripts/start-standalone.mjs",
     "lint": "biome lint . --error-on-warnings",

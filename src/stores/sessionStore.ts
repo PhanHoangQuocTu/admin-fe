@@ -1,78 +1,54 @@
 import { createSelectorFunctions } from 'auto-zustand-selectors-hook';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { STORAGE_KEYS } from '@/constants/const';
-import { createCookieStorage } from '@/lib/cookie-storage';
-import type { ISessionUser } from '@/types/type';
-
-export const SESSION_STORE_COOKIE_NAME = STORAGE_KEYS.SESSION;
-export const SESSION_STORE_VERSION = 0;
-export const SESSION_COOKIE_OPTIONS = {
-  expiresInDays: 7,
-  path: '/',
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
-};
+import type { Account, AdminSession } from '@/api/admin/schema';
 
 export interface ISessionStore {
   status: 'waiting' | 'ready';
-  user: ISessionUser | null;
+  user: Account | null;
   accessToken: string;
-  refreshToken: string;
-  /** Bumps whenever the identity changes, so caches can be invalidated (see QueryClientProvider). */
+  permissions: readonly string[];
+  requiresPasswordChange: boolean;
+  /** Changes when private query data can no longer be shared with the current session. */
   sessionRevision: number;
-  setAccessToken: (data: string) => void;
-  setRefreshToken: (data: string) => void;
-  setUser: (data: ISessionUser | null) => void;
+  setSession: (session: AdminSession) => void;
+  updateProfile: (user: Account) => void;
   clearSession: () => void;
 }
 
-const useBaseSessionStore = create<ISessionStore>()(
-  persist(
-    (set) => ({
-      status: 'waiting',
-      user: null,
+const useBaseSessionStore = create<ISessionStore>()((set) => ({
+  status: 'waiting',
+  user: null,
+  accessToken: '',
+  permissions: [],
+  requiresPasswordChange: false,
+  sessionRevision: 0,
+  setSession: ({ user, accessToken, permissions, requiresPasswordChange }) =>
+    set((state) => ({
+      status: 'ready',
+      user,
+      accessToken,
+      permissions,
+      requiresPasswordChange,
+      sessionRevision:
+        state.sessionRevision +
+        Number(
+          state.user?.id !== user.id ||
+            state.user?.role !== user.role ||
+            state.requiresPasswordChange !== requiresPasswordChange ||
+            state.permissions.join() !== permissions.join()
+        ),
+    })),
+  updateProfile: (user) => set((state) => (state.user?.id === user.id ? { user } : state)),
+  clearSession: () =>
+    set((state) => ({
+      status: 'ready',
       accessToken: '',
-      refreshToken: '',
-      sessionRevision: 0,
-      setAccessToken: (data) =>
-        set((state) => ({
-          accessToken: data,
-          sessionRevision: state.sessionRevision + Number(data !== state.accessToken),
-        })),
-      setRefreshToken: (data) => set({ refreshToken: data }),
-      setUser: (data) =>
-        set((state) => ({
-          user: data,
-          sessionRevision: state.sessionRevision + Number(data?.id !== state.user?.id),
-        })),
-      clearSession: () =>
-        set((state) => ({
-          status: 'ready',
-          accessToken: '',
-          refreshToken: '',
-          user: null,
-          sessionRevision: state.sessionRevision + 1,
-        })),
-    }),
-    {
-      name: SESSION_STORE_COOKIE_NAME,
-      version: SESSION_STORE_VERSION,
-      storage: createJSONStorage(() =>
-        createCookieStorage({
-          expires: SESSION_COOKIE_OPTIONS.expiresInDays,
-          path: SESSION_COOKIE_OPTIONS.path,
-          secure: SESSION_COOKIE_OPTIONS.secure,
-          sameSite: SESSION_COOKIE_OPTIONS.sameSite,
-        })
-      ),
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        state.status = 'ready';
-      },
-    }
-  )
-);
+      permissions: [],
+      requiresPasswordChange: false,
+      user: null,
+      sessionRevision: state.sessionRevision + 1,
+    })),
+}));
 
 export const useSessionStore = createSelectorFunctions(useBaseSessionStore);

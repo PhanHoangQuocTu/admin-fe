@@ -10,7 +10,7 @@ export { isProductionEnv };
  */
 export const siteConfig = {
   appUrl: env.APP_URL,
-  name: 'Frontend Boilerplate',
-  shortName: 'Boilerplate',
-  description: 'Production-ready Next.js frontend boilerplate.',
+  name: 'Admin Console',
+  shortName: 'Admin',
+  description: 'Manage accounts and access.',
 };

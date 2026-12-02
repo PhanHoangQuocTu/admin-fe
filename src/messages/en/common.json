@@ -1,5 +1,5 @@
 {
-  "appName": "Frontend Boilerplate",
+  "appName": "Admin Console",
   "language": "Language",
   "theme": {
     "label": "Theme",
@@ -21,8 +21,8 @@
     "error": "Something went wrong"
   },
   "home": {
-    "title": "Next.js frontend boilerplate",
-    "description": "Next.js 16, React 19, Tailwind v4, shadcn/ui, next-intl, TanStack Query and Zustand. Ready for your next project.",
+    "title": "Admin Console",
+    "description": "Manage users, administrator accounts, and access permissions.",
     "openHealth": "Open health page"
   },
   "notFound": {
@@ -34,8 +34,22 @@
     "description": "An unexpected error occurred. You can try again."
   },
   "seo": {
-    "siteName": "Frontend Boilerplate",
-    "defaultTitle": "Frontend Boilerplate: Next.js, shadcn/ui, i18n",
-    "description": "Production-ready Next.js frontend boilerplate with shadcn/ui, next-intl, TanStack Query, Zustand, Docker and CI."
+    "siteName": "Admin Console",
+    "defaultTitle": "Admin Console",
+    "description": "Manage user and administrator accounts."
+  },
+  "validation": {
+    "required": "Enter {field}.",
+    "email": "Enter a valid email address.",
+    "invalid": "Enter a valid value for {field}.",
+    "characters": "{field} contains unsupported characters.",
+    "tooShort": "{field} must be at least {limit} characters.",
+    "tooLong": "{field} must be {limit} characters or fewer.",
+    "passwordMismatch": "Enter the same password as above.",
+    "passwordIncorrect": "The current password is incorrect.",
+    "passwordUnchanged": "Choose a password different from your current one.",
+    "passwordCommon": "This password is commonly used. Choose a different one.",
+    "passwordVariety": "Choose a password with a wider variety of characters.",
+    "passwordPersonal": "Choose a password that does not use your name or email."
   }
 }

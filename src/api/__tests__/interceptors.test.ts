@@ -1,95 +1,89 @@
-import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import axios, { AxiosHeaders } from 'axios';
+import axios, { AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 
+import type { AdminSession } from '@/api/admin/schema';
 import { useSessionStore } from '@/stores';
-import { createErrorInterceptor, normalizeApiError, requestInterceptor, setRefreshTokenHandler } from '../interceptors';
+import { createErrorInterceptor, normalizeApiError, requestInterceptor } from '../interceptors';
 
-const makeConfig = (): InternalAxiosRequestConfig => ({ headers: new AxiosHeaders() }) as InternalAxiosRequestConfig;
+const session: AdminSession = {
+  accessToken: 'old',
+  user: {
+    id: '11111111-1111-4111-8111-111111111111',
+    fullName: 'Test Admin',
+    email: 'admin@example.com',
+    role: 'ADMIN',
+    status: 'ACTIVE',
+  },
+  permissions: ['dashboard:read'],
+  requiresPasswordChange: false,
+};
 
-const make401 = (config: InternalAxiosRequestConfig) =>
-  new axios.AxiosError('Unauthorized', '401', config, undefined, {
-    status: 401,
-    statusText: 'Unauthorized',
+const makeConfig = () => ({ headers: new AxiosHeaders() }) as InternalAxiosRequestConfig;
+const makeError = (config: InternalAxiosRequestConfig, status: number, data: unknown = {}) =>
+  new axios.AxiosError('Request failed', 'ERR', config, undefined, {
+    status,
+    statusText: '',
     headers: {},
     config,
-    data: {},
+    data,
   });
 
 describe('axios interceptors', () => {
-  beforeEach(() => {
-    useSessionStore.setState({ accessToken: '', refreshToken: '', user: null });
-    setRefreshTokenHandler(null);
-  });
+  beforeEach(() => useSessionStore.getState().clearSession());
+  afterEach(() => vi.unstubAllGlobals());
 
   it('adds the bearer token', () => {
-    useSessionStore.setState({ accessToken: 'abc' });
-
-    expect(requestInterceptor(makeConfig()).headers.get('Authorization')).toBe('Bearer abc');
+    useSessionStore.getState().setSession(session);
+    expect(requestInterceptor(makeConfig()).headers.get('Authorization')).toBe('Bearer old');
   });
 
-  it('normalises axios errors', () => {
-    const error = new axios.AxiosError('Boom', 'ERR', undefined, undefined, {
-      status: 400,
-      statusText: 'Bad Request',
-      headers: {},
-      config: makeConfig(),
-      data: { meta: { code: 4001, message: 'Invalid input' } },
-    });
-
-    expect(normalizeApiError(error)).toMatchObject({ status: 400, message: 'Invalid input', code: 4001 });
+  it('normalises legacy and admin API errors', () => {
+    const legacy = makeError(makeConfig(), 400, { meta: { code: 4001, message: 'Invalid input' } });
+    expect(normalizeApiError(legacy)).toMatchObject({ status: 400, message: 'Invalid input', code: 4001 });
+    const admin = makeError(makeConfig(), 409, { code: 'LAST_SUPER_ADMIN_PROTECTED', message: 'Conflict', meta: null });
+    expect(normalizeApiError(admin).code).toBe('LAST_SUPER_ADMIN_PROTECTED');
   });
 
-  it('refreshes once on 401 and retries the request', async () => {
-    useSessionStore.setState({ accessToken: 'old', refreshToken: 'r1' });
-    const handler = vi.fn().mockResolvedValue({ accessToken: 'new', refreshToken: 'r2' });
-    setRefreshTokenHandler(handler);
-    const instance = vi.fn().mockResolvedValue({ data: 'retried' });
-    const config = makeConfig();
-
-    const result = await createErrorInterceptor(instance as never)(make401(config) as AxiosError);
-
-    expect(handler).toHaveBeenCalledWith('r1');
-    expect(useSessionStore.getState().accessToken).toBe('new');
-    expect(instance).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ data: 'retried' });
-  });
-
-  it('clears the session and rejects when no refresh handler is set', async () => {
-    useSessionStore.setState({ accessToken: 'old', refreshToken: 'r1' });
-    const config = makeConfig();
-
-    await expect(createErrorInterceptor(vi.fn() as never)(make401(config) as AxiosError)).rejects.toMatchObject({
-      status: 401,
-    });
-    expect(useSessionStore.getState().accessToken).toBe('');
-  });
-
-  it('can refresh a later session after a 401 without a handler', async () => {
-    useSessionStore.setState({ accessToken: 'old', refreshToken: 'r1' });
-    await expect(createErrorInterceptor(vi.fn() as never)(make401(makeConfig()) as AxiosError)).rejects.toMatchObject({
-      status: 401,
-    });
-
-    useSessionStore.setState({ accessToken: 'another', refreshToken: 'r2' });
-    const handler = vi.fn().mockResolvedValue({ accessToken: 'new', refreshToken: 'r3' });
-    setRefreshTokenHandler(handler);
-    const instance = vi.fn().mockResolvedValue({ data: 'retried' });
-    await expect(createErrorInterceptor(instance as never)(make401(makeConfig()) as AxiosError)).resolves.toEqual({
-      data: 'retried',
-    });
-    expect(handler).toHaveBeenCalledWith('r2');
-  });
-
-  it('shares a refresh between concurrent 401 responses', async () => {
-    useSessionStore.setState({ accessToken: 'old', refreshToken: 'r1' });
-    const handler = vi.fn().mockResolvedValue({ accessToken: 'new', refreshToken: 'r2' });
-    setRefreshTokenHandler(handler);
+  it('uses one cookie refresh to retry concurrent 401 responses', async () => {
+    useSessionStore.getState().setSession(session);
+    const fetchRefresh = vi.fn().mockResolvedValue(Response.json({ data: { ...session, accessToken: 'new' } }));
+    vi.stubGlobal('fetch', fetchRefresh);
     const instance = vi.fn().mockResolvedValue({ data: 'retried' });
     const intercept = createErrorInterceptor(instance as never);
+    const first = makeError(requestInterceptor(makeConfig()), 401);
+    const second = makeError(requestInterceptor(makeConfig()), 401);
 
-    await Promise.all([intercept(make401(makeConfig()) as AxiosError), intercept(make401(makeConfig()) as AxiosError)]);
-
-    expect(handler).toHaveBeenCalledTimes(1);
+    await expect(Promise.all([intercept(first), intercept(second)])).resolves.toEqual([
+      { data: 'retried' },
+      { data: 'retried' },
+    ]);
+    expect(fetchRefresh).toHaveBeenCalledExactlyOnceWith('/api/v1/admin/auth/refresh', {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+    expect(useSessionStore.getState().accessToken).toBe('new');
     expect(instance).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears the session after a rejected refresh', async () => {
+    useSessionStore.getState().setSession(session);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({}, { status: 401 })));
+    const instance = vi.fn();
+    await expect(
+      createErrorInterceptor(instance as never)(makeError(requestInterceptor(makeConfig()), 401))
+    ).rejects.toMatchObject({ status: 401 });
+    expect(useSessionStore.getState().accessToken).toBe('');
+    expect(instance).not.toHaveBeenCalled();
+  });
+
+  it('does not replay a request when refresh returns a different identity', async () => {
+    useSessionStore.getState().setSession(session);
+    const other = { ...session.user, id: '22222222-2222-4222-8222-222222222222' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ data: { ...session, user: other } })));
+    const instance = vi.fn();
+    await expect(
+      createErrorInterceptor(instance as never)(makeError(requestInterceptor(makeConfig()), 401))
+    ).rejects.toMatchObject({ status: 401 });
+    expect(instance).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().user?.id).toBe(other.id);
   });
 });

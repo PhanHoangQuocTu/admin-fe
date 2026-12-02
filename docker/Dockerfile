@@ -21,11 +21,8 @@ COPY . .
 # NEXT_PUBLIC_* values are inlined at build time, so they must be build args.
 ARG NEXT_PUBLIC_APP_ENV=production
 ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
-# Replace or remove the JSONPlaceholder default when removing the posts demo.
-ARG NEXT_PUBLIC_API_URL=https://jsonplaceholder.typicode.com
 ENV NEXT_PUBLIC_APP_ENV=$NEXT_PUBLIC_APP_ENV \
     NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
-    NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_TELEMETRY_DISABLED=1
 
 RUN pnpm build

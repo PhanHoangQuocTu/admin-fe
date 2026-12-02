@@ -11,19 +11,10 @@ vi.mock('@/constants/env', () => ({
 }));
 
 describe('search discovery', () => {
-  it('publishes only indexable canonical URLs and pairs their locale alternates', () => {
+  it('keeps the private console and its entry redirects out of the production sitemap', () => {
     environment.production = true;
-    const urls = sitemap();
 
-    expect(urls.map(({ url }) => url)).toEqual(['https://example.test/', 'https://example.test/vi']);
-    for (const entry of urls) {
-      expect(entry.alternates?.languages).toEqual({
-        en: 'https://example.test/',
-        vi: 'https://example.test/vi',
-        'x-default': 'https://example.test/',
-      });
-      expect(entry.lastModified).toBeUndefined();
-    }
+    expect(sitemap()).toEqual([]);
     expect(robots().sitemap).toBe('https://example.test/sitemap.xml');
   });
 

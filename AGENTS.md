@@ -5,7 +5,7 @@ Claude Code reads `CLAUDE.md`, which imports this file. Put shared instructions 
 
 ## What this repo is
 
-A reusable **Next.js 16 frontend boilerplate**: App Router, React 19, TypeScript 7 (strict), Tailwind v4, shadcn/ui, next-intl (`en`, `vi`), TanStack Query, Zustand, Storybook, Vitest, Docker, CI. It has no product features. `src/modules/Health` and `src/api/posts` are examples to copy, not code to extend.
+The **Next.js 16 administration frontend** uses App Router, React 19, TypeScript 7 (strict), Tailwind v4, shadcn/ui, next-intl (`en`, `vi`), TanStack Query, Zustand, Storybook, Vitest, Docker and CI. `src/modules/Admin` owns the console views and `src/api/admin` owns the backend integration.
 
 ## Agent workflow
 
@@ -31,7 +31,7 @@ Use the Node LTS version in `.nvmrc` and the pnpm version in `package.json`. The
 | Task | Command |
 | --- | --- |
 | Install | `pnpm install --frozen-lockfile` |
-| Dev server | `pnpm dev` (<http://localhost:3000>, copy `.env.example` to `.env.local` first) |
+| Dev server | `pnpm dev` (<http://localhost:3001>, copy `.env.example` to `.env.local` first) |
 | Lint / format | `pnpm lint`, `pnpm format:check`, fix with `pnpm lint:fix` and `pnpm format:fix` |
 | Types | `pnpm type-check` |
 | Tests | `pnpm test` (one file: `pnpm exec vitest run path/to/file.test.ts`) |
@@ -93,12 +93,11 @@ src/proxy.ts        next-intl locale negotiation (Next 16 renamed middleware.ts 
 
 ## API layer
 
-- The browser never calls the real backend. Browser code uses `getApiRequestClient()` (BFF at `/api/*`); server code uses the direct `request` client. The real URL is `NEXT_PUBLIC_API_URL`.
-- New domain: `src/api/<domain>/{keys,requests,queries,mutations,type,index}.ts` plus a mirroring Route Handler `src/app/api/<domain>/route.ts`. Copy `src/api/posts`.
+- Browser code uses `requestInternal` (BFF at `/api/*`). The admin Route Handler reads the backend origin from the server-only `ADMIN_API_URL`.
+- New domain: `src/api/<domain>/{keys,requests,queries,mutations,type,index}.ts` plus a mirroring Route Handler.
 - Validate parameters and bodies in Route Handlers, check authorization where protected data is accessed, and forward only the headers required by the upstream contract. Use `src/proxy.ts` for locale negotiation and lightweight request routing. Keep upstream calls and authorization in the relevant Route Handler or server code.
-- `/proxy/posts` is a read-only alias for the bundled demo. The README lists the posts files and JSONPlaceholder configuration to remove or replace when adopting this boilerplate.
 - Errors reaching callers are normalised `IApiError` (`status`, `message`, `code`, `details`).
-- Token refresh is opt-in through `setRefreshTokenHandler`. There is no auth provider by design.
+- Keep access tokens in memory. The BFF forwards the backend-issued HttpOnly refresh cookie on the scoped authentication routes, and the console clears protected data when the session scope changes.
 
 ## SEO
 
@@ -118,7 +117,7 @@ src/proxy.ts        next-intl locale negotiation (Next 16 renamed middleware.ts 
 
 ## Environment
 
-Only three variables exist: `NEXT_PUBLIC_APP_ENV`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`. They are parsed in `src/constants/env.ts`; read env only through `env`. Do not add variables, API keys or secrets without the user asking. `NEXT_PUBLIC_*` is inlined at build time, so Docker takes them as build args. Never commit `.env*` files except `.env.example`.
+Public variables `NEXT_PUBLIC_APP_ENV` and `NEXT_PUBLIC_APP_URL` are parsed in `src/constants/env.ts` and inlined at build time. Server-only `ADMIN_API_URL` is read at runtime through `src/constants/server-env.ts`. Never commit `.env*` files except `.env.example`.
 
 ## Dependencies and tooling gotchas
 

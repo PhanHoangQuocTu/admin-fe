@@ -1,6 +1,8 @@
 import type { Locale } from '@/i18n/routing';
+import enAdmin from './en/admin.json';
 import enCommon from './en/common.json';
 import enHealth from './en/health.json';
+import viAdmin from './vi/admin.json';
 import viCommon from './vi/common.json';
 import viHealth from './vi/health.json';
 
@@ -14,8 +16,8 @@ import viHealth from './vi/health.json';
  * have exactly the same keys as English.
  */
 export const messages = {
-  en: { common: enCommon, health: enHealth },
-  vi: { common: viCommon, health: viHealth },
+  en: { admin: enAdmin, common: enCommon, health: enHealth },
+  vi: { admin: viAdmin, common: viCommon, health: viHealth },
 } as const satisfies Record<Locale, unknown>;
 
 /** Namespaces registered above. */

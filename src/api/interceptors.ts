@@ -1,62 +1,18 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 
+import { refreshSession } from '@/api/admin/auth-client';
 import { HttpStatus } from '@/enums/enum';
 import { useSessionStore } from '@/stores';
-import type { IApiError, ITokenPair } from '@/types/type';
+import type { IApiError } from '@/types/type';
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean; _sessionRevision?: number };
 
-export type RefreshTokenHandler = (refreshToken: string) => Promise<ITokenPair>;
-
-let refreshTokenHandler: RefreshTokenHandler | null = null;
-let refreshPromise: Promise<string | null> | null = null;
-
-/**
- * Register how expired access tokens are renewed. Call it once at app start-up, e.g.
- *
- * ```ts
- * setRefreshTokenHandler(async (refreshToken) => (await requestInternal.post('/auth/refresh', { refreshToken })).data);
- * ```
- *
- * Without a handler, a 401 simply clears the session.
- */
-export const setRefreshTokenHandler = (handler: RefreshTokenHandler | null) => {
-  refreshTokenHandler = handler;
-};
-
-/** Renew the access token. Concurrent 401s share a single in-flight refresh. */
-const refreshAccessToken = (): Promise<string | null> => {
-  if (refreshPromise) return refreshPromise;
-
-  const store = useSessionStore.getState();
-
-  refreshPromise = (async () => {
-    if (!refreshTokenHandler || !store.refreshToken) {
-      store.clearSession();
-      return null;
-    }
-
-    try {
-      const tokens = await refreshTokenHandler(store.refreshToken);
-      store.setAccessToken(tokens.accessToken);
-      store.setRefreshToken(tokens.refreshToken);
-      return tokens.accessToken;
-    } catch {
-      store.clearSession();
-      return null;
-    }
-  })().finally(() => {
-    refreshPromise = null;
-  });
-
-  return refreshPromise;
-};
-
-export const requestInterceptor = (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
-  const token = useSessionStore.getState().accessToken;
-
-  if (token) config.headers.set('Authorization', `Bearer ${token}`);
-
+export const requestInterceptor = (config: RetriableConfig): InternalAxiosRequestConfig => {
+  const { accessToken, sessionRevision } = useSessionStore.getState();
+  if (accessToken) {
+    config.headers.set('Authorization', `Bearer ${accessToken}`);
+    config._sessionRevision = sessionRevision;
+  }
   return config;
 };
 
@@ -65,12 +21,14 @@ export const successInterceptor = (response: AxiosResponse): AxiosResponse => re
 /** Turn any axios failure into the `IApiError` shape the app relies on. */
 export const normalizeApiError = (error: unknown): IApiError => {
   if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { meta?: { code?: number; message?: string }; message?: string } | undefined;
+    const data = error.response?.data as
+      | { meta?: { code?: number; message?: string }; message?: string; code?: string }
+      | undefined;
 
     return {
       status: error.response?.status ?? 0,
       message: data?.meta?.message || data?.message || error.message,
-      code: data?.meta?.code ?? error.code,
+      code: data?.code ?? data?.meta?.code ?? error.code,
       details: error.response?.data,
     };
   }
@@ -82,15 +40,24 @@ export const normalizeApiError = (error: unknown): IApiError => {
 };
 
 export const createErrorInterceptor = (instance: AxiosInstance) => async (error: AxiosError) => {
-  const originalRequest = error.config as RetriableConfig | undefined;
+  const original = error.config as RetriableConfig | undefined;
+  const state = useSessionStore.getState();
 
-  if (error.response?.status === HttpStatus.UNAUTHORIZED && originalRequest && !originalRequest._retry) {
-    originalRequest._retry = true;
-    const token = await refreshAccessToken();
+  if (
+    error.response?.status === HttpStatus.UNAUTHORIZED &&
+    original &&
+    !original._retry &&
+    original._sessionRevision === state.sessionRevision &&
+    state.accessToken &&
+    !original.signal?.aborted
+  ) {
+    original._retry = true;
+    const previousHeader = original.headers.get('Authorization');
+    const token = previousHeader === `Bearer ${state.accessToken}` ? await refreshSession() : state.accessToken;
 
-    if (token) {
-      originalRequest.headers.set('Authorization', `Bearer ${token}`);
-      return instance(originalRequest);
+    if (token && useSessionStore.getState().sessionRevision === state.sessionRevision) {
+      original.headers.set('Authorization', `Bearer ${token}`);
+      return instance(original);
     }
   }
 

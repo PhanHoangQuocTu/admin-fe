@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve the boilerplate. For a substantial change, open an issue first to discuss its scope and compatibility. Please keep pull requests focused and explain the problem, the change, and how you verified it.
+For a substantial change to Admin Console, open an issue first to discuss its scope and compatibility. Keep pull requests focused and explain the problem, the change, and how you verified it.
 
 ## Get started
 

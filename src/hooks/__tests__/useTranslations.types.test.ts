@@ -10,7 +10,7 @@ describe('translation typing', () => {
   it('offers only existing namespaces', () => {
     expectTypeOf<'common'>().toExtend<Namespace>();
     expectTypeOf<'common.actions'>().toExtend<Namespace>();
-    expectTypeOf<'health.proxy'>().toExtend<Namespace>();
+    expectTypeOf<'admin.errors'>().toExtend<Namespace>();
     // @ts-expect-error unknown namespace
     expectTypeOf<'nope'>().toExtend<Namespace>();
     // @ts-expect-error a leaf is not a namespace

@@ -23,9 +23,15 @@ const nextConfig: NextConfig = {
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
     ];
     // Keep non-production environments out of search engines.
-    const noindex = isProductionEnv ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }];
+    const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }];
 
-    return [{ source: '/:path*', headers: [...security, ...noindex] }];
+    return [
+      { source: '/:path*', headers: [...security, ...(isProductionEnv ? [] : noindex)] },
+      {
+        source: '/:locale(en|vi)?/:page(auth|dashboard|users|admins|roles|settings|user-tracking)',
+        headers: noindex,
+      },
+    ];
   },
   images: {
     // Tighten `remotePatterns` to your CDN hosts before going to production.

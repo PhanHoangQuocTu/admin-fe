@@ -1,6 +1,6 @@
 # Responsive foundation
 
-The boilerplate provides a neutral web UI using Tailwind CSS, shadcn/ui, Geist and semantic colors for light and dark themes. The same components serve phone, tablet and desktop layouts.
+Admin Console uses Tailwind CSS, shadcn/ui, Geist and semantic colors for light and dark themes. The same components serve phone, tablet and desktop layouts.
 
 ## Layout
 

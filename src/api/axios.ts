@@ -10,9 +10,6 @@ const defaultConfig: AxiosRequestConfig = {
   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
 };
 
-/** Direct backend client. Use it on the server only (Route Handlers, Server Components). */
-export const request: AxiosInstance = axios.create({ ...defaultConfig, baseURL: env.API_URL });
-
 /**
  * BFF client: talks to this app's own Route Handlers (`src/app/api/**`).
  * In the browser it stays on the page origin; on the server it needs an absolute URL.
@@ -23,8 +20,4 @@ export const requestInternal: AxiosInstance = axios.create({
   withCredentials: !isServer,
 });
 
-/** Server code calls the backend directly; browser code always goes through the BFF. */
-export const getApiRequestClient = (): AxiosInstance => (isServer ? request : requestInternal);
-
-attachInterceptors(request);
 attachInterceptors(requestInternal);

@@ -1,8 +1,6 @@
-# Next.js Frontend Boilerplate
+# Admin Console Web
 
-A **Next.js 16** frontend starter: App Router, React 19, TypeScript, Tailwind CSS v4, shadcn/ui, i18n (English and Vietnamese), SEO foundations, TanStack Query, Zustand, Storybook, Vitest, Docker and CI.
-
-Clone it, rename it, and adapt the bundled examples to your app.
+`admin-fe` provides sign-in, first-time setup, account management, a role permission matrix, user tracking and account settings. It connects to `admin-be` through same-origin Next.js Route Handlers and uses shadcn/ui components with English and Vietnamese translations.
 
 ## Tech stack
 
@@ -10,8 +8,8 @@ Clone it, rename it, and adapt the bundled examples to your app.
 | --- | --- |
 | Framework | Next.js 16 (App Router, Turbopack, `output: 'standalone'`, `proxy.ts`), React 19, TypeScript 7 (strict) |
 | UI | Tailwind CSS v4, shadcn/ui (new-york, all 61 components), Radix UI, Base UI, lucide-react, Framer Motion, Recharts, Sonner |
-| Data | Axios (server and BFF clients), TanStack Query v5 (+ devtools), Route Handlers as BFF |
-| State | Zustand (+ `auto-zustand-selectors-hook`), cookie-persisted session store |
+| Data | Axios, TanStack Query v5 and Next.js Route Handlers as the BFF |
+| State | Zustand with an in-memory access token and an HttpOnly refresh cookie |
 | Forms and validation | React Hook Form, Zod v4, `@hookform/resolvers` |
 | Decimal arithmetic | bignumber.js for precision-sensitive decimal calculations |
 | i18n | next-intl v4: `en` and `vi`, typed message keys, common client and server translation hooks |
@@ -31,22 +29,17 @@ npm install --global --ignore-scripts "$(node -p "require('./package.json').pack
 pnpm install --frozen-lockfile
 
 cp .env.example .env.local
-pnpm dev                 # http://localhost:3000
+pnpm dev                 # http://localhost:3001
 pnpm storybook           # http://localhost:6006
 ```
 
-Open [`/health`](http://localhost:3000/health) or `/vi/health` to see the example page: application status, uptime, round-trip latency, and a live list fetched through the proxy.
+Start PostgreSQL and `admin-be` using its README. Open [`/auth`](http://localhost:3001/auth) or [`/vi/auth`](http://localhost:3001/vi/auth). On first sign-in, enter your full name, replace the temporary password, and sign in again.
 
-## Customize before launch
+## Deployment configuration
 
-- Rename the project in `package.json` and replace the site name and description in `src/config/site.ts` and `src/messages/{en,vi}/common.json`. Replace the icons and review the shared Open Graph image.
-- Set `NEXT_PUBLIC_APP_URL` to the public origin, `NEXT_PUBLIC_APP_ENV` to the deployment environment, and `NEXT_PUBLIC_API_URL` to the intended backend **at build time**. Public environment variables are exposed to the browser; do not put secrets in them.
-- Follow the [posts demo removal checklist](#remove-the-posts-demo) when connecting a real backend. Review locale routing, supported languages, indexable routes and SEO metadata for the new product.
-- Review image host restrictions in `next.config.ts`, security headers, proxy behavior and deployment configuration for the target environment.
-- Implement and review authentication for the product. The included session store is a starting point, not a complete auth system: its tokens are stored in JavaScript-accessible cookies, not HttpOnly cookies. Choose storage and session protection appropriate to your threat model.
-- Review third-party dependencies and asset licenses, and configure CI, vulnerability reporting and repository settings for your own project.
-
-The examples and defaults are intended to be adapted and reviewed before production use.
+- Set `NEXT_PUBLIC_APP_URL` to the public origin and include that origin in `admin-be`'s `APP_CORS_ORIGINS`.
+- Set `NEXT_PUBLIC_APP_ENV` and `NEXT_PUBLIC_APP_URL` at build time. Set `ADMIN_API_URL` at runtime to the origin reachable from the Next.js server.
+- Keep the admin API prefix `/api/v1` on both apps. The refresh cookie is scoped to `/api/v1/admin/auth`.
 
 ## Scripts
 
@@ -68,12 +61,12 @@ The examples and defaults are intended to be adapted and reviewed before product
 src/
 ├── app/                      # Routes only (thin): layouts, pages, metadata, route handlers
 │   ├── [locale]/             # i18n segment: layout, providers, home, health, error, not-found
-│   ├── api/                  # BFF route handlers (health, posts proxy example)
+│   ├── api/                  # BFF route handlers (health and admin resources)
 │   ├── manifest.ts, robots.ts, sitemap.ts, icon.svg, apple-icon.tsx, opengraph-image/, twitter-image/
 ├── api/                      # API layer, one folder per domain
 │   ├── axios.ts              # `request` (server -> backend) and `requestInternal` (browser -> BFF)
 │   ├── interceptors.ts       # bearer token, single-flight refresh on 401, error normalisation
-│   └── health/  posts/       # keys.ts, requests.ts, queries.ts, mutations.ts, type.ts, index.ts
+│   └── health/  admin/       # Request functions, query keys, hooks, models and schemas
 ├── components/
 │   ├── ui/                   # shadcn/ui + a *.stories.tsx next to each component
 │   ├── form-field/           # React Hook Form + shadcn field wrappers
@@ -102,7 +95,7 @@ docker/                       # Dockerfile and nginx
 
 ### Conventions
 
-- Shared types live in `type.ts`, enums in `enum.ts`, constants in `const.ts`. A feature may have its own next to its code (`src/api/posts/type.ts`, `src/modules/Health/const.ts`).
+- Shared types live in `type.ts`, enums in `enum.ts`, constants in `const.ts`. Feature types may live next to their code, as in `src/api/admin/type.ts`.
 - Components `PascalCase.tsx`, hooks `useCamelCase.ts`, utils `lowercase.ts`. Tests go in `__tests__/`, stories sit next to the component.
 - Alias `@/*` maps to `src/*`.
 - Commits follow Conventional Commits. Husky applies safe fixes to staged files, verifies the index with `pnpm verify` and checks the commit message. On push, it verifies outgoing revisions. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -175,13 +168,13 @@ Everything is wired once and reused by every page:
 - **Open Graph and Twitter images:** `src/app/opengraph-image/route.tsx` and `src/app/twitter-image/route.tsx` render a 1200x630 image with `next/og` outside `[locale]`.
 - **Structured data:** `<JsonLd>` renders `WebSite` (layout) and `BreadcrumbList` (health page) from the builders in `src/lib/seo.ts`.
 - **Crawling:** `sitemap.ts` (with per-locale alternates, driven by `INDEXABLE_ROUTES`), `robots.ts`, `manifest.ts`, `icon.svg` and `apple-icon.tsx`.
-- **Indexing:** non-production builds set `noindex` in metadata and via `X-Robots-Tag`, disallow crawling in `robots.txt` and emit an empty sitemap. Operational pages such as `/health` opt out in production with `noIndex: true`.
+- **Indexing:** auth and admin routes are `noindex` in both locales, including production. The BFF sends private, non-cacheable responses. Non-production builds also disallow crawling and publish an empty sitemap.
 
 To add an indexable page: create the route, call `buildMetadata({ locale, path, title, description })`, and add its path to `INDEXABLE_ROUTES` in `src/constants/routes.ts`.
 
 ## API layer and proxy
 
-The browser calls same-origin Route Handlers under `/api/*`. `getApiRequestClient()` uses the BFF in the browser and the direct upstream client on the server. Each Route Handler validates incoming data and checks authorization for protected resources. `src/proxy.ts` negotiates locales and handles lightweight routing. `/proxy/posts` is a read-only alias for the public posts demo.
+The browser calls same-origin Route Handlers under `/api/*`. The admin BFF validates requests and forwards allowed routes to `admin-be` for authentication and permission checks. The sign-in form renders with the initial server response. `src/proxy.ts` negotiates locales.
 
 Add a domain:
 
@@ -190,17 +183,11 @@ src/api/<domain>/{keys,requests,queries,mutations,type,index}.ts
 src/app/api/<domain>/route.ts        # mirror the backend path
 ```
 
-Token refresh is opt-in. Register a handler once at start-up; without one a 401 clears the session:
+The console refreshes through the backend-issued HttpOnly cookie. The access token lives in memory and protected queries clear when identity or permissions change. The role matrix uses `GET /api/v1/admin/roles`. Assign or revoke the administrator role from a permitted account action.
 
-```ts
-setRefreshTokenHandler(async (refreshToken) => (await requestInternal.post('/auth/refresh', { refreshToken })).data);
-```
+Users and Administrators list creation, last update and last sign-in timestamps. Sort by any of the three. The admin filter includes both administrator roles by default. User Tracking shows successful user sign-ins over 30 or 60 minutes and new accounts over seven calendar days. Activity dates use UTC+7. User sign-in data requires the future user application's authentication integration.
 
-### Remove the posts demo
-
-1. Delete `src/api/posts/`, `src/app/api/posts/` and `src/app/proxy/posts/`.
-2. Remove `ProxyExampleCard` and its import in `src/modules/Health/index.tsx`, `PROXY_POSTS_LIMIT` and the `health.proxy` messages in both locales. Keep `/api/health` for liveness probes.
-3. Replace the JSONPlaceholder defaults in `.env.example`, `src/constants/env.ts`, `docker/Dockerfile`, `docker-compose.yml` and `.gitlab-ci.yml` with your backend origin. For a project without an upstream, remove `NEXT_PUBLIC_API_URL` and its build arguments along with the unused upstream client.
+Localized field validation messages live in `common.validation`. The frontend and backend use stable field codes for required values, invalid email, length and password checks.
 
 ## Environment variables
 
@@ -208,9 +195,9 @@ setRefreshTokenHandler(async (refreshToken) => (await requestInternal.post('/aut
 | --- | --- |
 | `NEXT_PUBLIC_APP_ENV` | `development`, `staging` or `production`. Non-production is `noindex` |
 | `NEXT_PUBLIC_APP_URL` | Public origin of this app (canonical URLs, sitemap, Open Graph) |
-| `NEXT_PUBLIC_API_URL` | Backend origin for the server client and BFF. JSONPlaceholder is the demo default |
+| `ADMIN_API_URL` | Server-only `admin-be` origin for Route Handlers (local default `http://127.0.0.1:3000`) |
 
-Values are parsed in `src/constants/env.ts`: the environment name is validated, and URLs are strings with defaults. Supply valid absolute URLs. `NEXT_PUBLIC_*` values are exposed to the browser and inlined at build time, so Docker takes them as build args.
+Public values are parsed in `src/constants/env.ts` and baked into the build. The private origin is validated in `src/constants/server-env.ts` at runtime. If upgrading an existing deploy, move `NEXT_PUBLIC_API_URL` to `ADMIN_API_URL` in the runtime environment.
 
 ## Storybook
 
