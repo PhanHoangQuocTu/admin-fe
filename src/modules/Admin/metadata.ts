@@ -3,7 +3,7 @@ import { useTranslationsServer } from '@/hooks/useTranslationsServer';
 import { toLocale } from '@/i18n/routing';
 import { buildMetadata } from '@/lib/seo';
 
-type TitleKey = 'signIn' | 'dashboard' | 'users' | 'userTracking' | 'admins' | 'roles' | 'settings';
+type TitleKey = 'signIn' | 'dashboard' | 'users' | 'userTracking' | 'auditLogs' | 'admins' | 'roles' | 'settings';
 
 export async function useAdminMetadata(locale: string, path: string, title: TitleKey): Promise<Metadata> {
   const { t } = await useTranslationsServer('admin', locale);

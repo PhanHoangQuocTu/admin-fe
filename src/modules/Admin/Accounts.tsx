@@ -46,6 +46,8 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useTranslations } from '@/hooks';
+import { ROUTES } from '@/constants/routes';
+import { Link } from '@/i18n/navigation';
 import { validationFailure } from '@/lib/validation/validation-messages';
 import { useSessionStore } from '@/stores';
 import { ZodError } from 'zod';
@@ -362,7 +364,7 @@ export function Accounts({ admins = false }: { admins?: boolean }) {
                           </TableCell>
                         ))}
                         <TableCell className='pr-3 text-right'>
-                          {actions.length > 0 && (
+                          {(actions.length > 0 || permissions.includes('audit:read')) && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant='ghost' size='icon' aria-label={t('menu', { name: row.fullName })}>
@@ -370,6 +372,16 @@ export function Accounts({ admins = false }: { admins?: boolean }) {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align='end'>
+                                {permissions.includes('audit:read') && (
+                                  <DropdownMenuItem asChild>
+                                    <Link
+                                      href={{ pathname: ROUTES.AUDIT_LOGS, query: { targetId: row.id } }}
+                                      prefetch={false}
+                                    >
+                                      {t('audit.viewHistory')}
+                                    </Link>
+                                  </DropdownMenuItem>
+                                )}
                                 {actions.map((action) => (
                                   <DropdownMenuItem
                                     key={action}

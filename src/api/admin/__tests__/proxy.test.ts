@@ -10,6 +10,45 @@ function request(path: string, init?: RequestInit) {
 }
 
 describe('admin API boundary', () => {
+  it('forwards validated read-only audit queries and details with private response headers', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const upstream = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: {} }));
+    const options = { appOrigin, apiOrigin, upstream };
+    const headers = { Authorization: 'Bearer test' };
+    for (const [resource, path] of [
+      [`audit-logs?group=management&actorId=${id}&limit=100`, ['audit-logs']],
+      [`audit-logs/${id}`, ['audit-logs', id]],
+    ] as const) {
+      const response = await proxyAdminRequest(request(resource, { headers }), [...path], options);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(String(upstream.mock.lastCall?.[0])).toBe(`${apiOrigin}/api/v1/admin/${resource}`);
+    }
+    for (const query of [
+      'limit=0',
+      'limit=101',
+      'actorId=no',
+      'from=yesterday',
+      'group=all',
+      'cursor=a%2Fb',
+      'action=unknown',
+      'raw=true',
+      'limit=3&limit=4',
+    ]) {
+      expect(
+        (await proxyAdminRequest(request(`audit-logs?${query}`, { headers }), ['audit-logs'], options)).status
+      ).toBe(422);
+    }
+    expect((await proxyAdminRequest(request('audit-logs'), ['audit-logs'], options)).status).toBe(401);
+    expect((await proxyAdminRequest(request('audit-logs/no', { headers }), ['audit-logs', 'no'], options)).status).toBe(
+      404
+    );
+    expect(
+      (await proxyAdminRequest(request(`audit-logs/${id}`, { headers, method: 'DELETE' }), ['audit-logs', id], options))
+        .status
+    ).toBe(404);
+    expect(upstream).toHaveBeenCalledTimes(2);
+  });
   it('forwards only supported user tracking windows to the backend', async () => {
     const upstream = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
     const headers = { Authorization: 'Bearer test' };

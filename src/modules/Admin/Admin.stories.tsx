@@ -3,10 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { adminKeys } from '@/api/admin/keys';
+import { type AuditDetail, auditKeys } from '@/api/admin/audit';
 import type { AdminSession } from '@/api/admin/schema';
 import { useSessionStore } from '@/stores';
 import { Accounts } from './Accounts';
 import { AdminShell } from './AdminShell';
+import { AuditLogs } from './AuditLogs';
 import { Dashboard } from './Dashboard';
 import { AdminError, AdminLoading } from './Feedback';
 import { Roles } from './Roles';
@@ -31,7 +33,15 @@ const session: AdminSession = {
     role: 'SUPER_ADMIN',
     status: 'ACTIVE',
   },
-  permissions: ['dashboard:read', 'users:read', 'users:create', 'users:update', 'admins:read', 'roles:read'],
+  permissions: [
+    'dashboard:read',
+    'users:read',
+    'users:create',
+    'users:update',
+    'admins:read',
+    'roles:read',
+    'audit:read',
+  ],
   requiresPasswordChange: false,
 };
 const user = {
@@ -49,10 +59,12 @@ function AdminFixture({
   children,
   requiresPasswordChange = false,
   withSignIns = true,
+  auditEmpty = false,
 }: {
   children: ReactNode;
   requiresPasswordChange?: boolean;
   withSignIns?: boolean;
+  auditEmpty?: boolean;
 }) {
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } } });
@@ -63,7 +75,7 @@ function AdminFixture({
     });
     queryClient.setQueryData(adminKeys.recentUsers, [user]);
     queryClient.setQueryData(adminKeys.roles, [
-      { role: 'SUPER_ADMIN', permissions: ['dashboard:read', 'users:read', 'admins:read', 'roles:read'] },
+      { role: 'SUPER_ADMIN', permissions: ['dashboard:read', 'users:read', 'admins:read', 'roles:read', 'audit:read'] },
       { role: 'ADMIN', permissions: ['dashboard:read', 'users:read', 'roles:read'] },
       { role: 'LEARNER', permissions: [] },
     ]);
@@ -96,9 +108,38 @@ function AdminFixture({
   const [ready, setReady] = useState(false);
   useEffect(() => {
     useSessionStore.getState().setSession({ ...session, requiresPasswordChange });
+    const revision = useSessionStore.getState().sessionRevision;
+    const event: AuditDetail = {
+      id: '33333333-3333-4333-8333-333333333333',
+      createdAt: '2026-12-02T08:52:00Z',
+      group: 'management',
+      action: 'USER_STATUS_CHANGED',
+      actor: { id: session.user.id, name: session.user.fullName, nameSource: 'snapshot' },
+      target: { id: user.id, name: user.fullName, nameSource: 'current' },
+      createdRole: null,
+      affectedCount: 0,
+      affectedIds: [],
+      requestId: 'storybook-status-change',
+      reason: null,
+      changes: [{ field: 'status', before: 'INACTIVE', after: 'ACTIVE' }],
+    };
+    const failure: AuditDetail = {
+      ...event,
+      id: '44444444-4444-4444-8444-444444444444',
+      createdAt: '2026-12-02T08:37:00Z',
+      group: 'security',
+      action: 'LOGIN_FAILURE',
+      actor: null,
+      target: null,
+      requestId: null,
+      reason: 'INVALID_CREDENTIALS',
+      changes: [],
+    };
+    client.setQueryData(auditKeys.list(revision, {}), { items: auditEmpty ? [] : [event, failure], nextCursor: null });
+    for (const detail of [event, failure]) client.setQueryData(auditKeys.detail(revision, detail.id), detail);
     setReady(true);
     return () => useSessionStore.getState().clearSession();
-  }, [requiresPasswordChange]);
+  }, [auditEmpty, client, requiresPasswordChange]);
   return <QueryClientProvider client={client}>{ready ? children : null}</QueryClientProvider>;
 }
 
@@ -156,6 +197,25 @@ export const TrackingWithoutSignIns: Story = {
     <AdminFixture withSignIns={false}>
       <div className='p-page-gutter'>
         <UserTracking />
+      </div>
+    </AdminFixture>
+  ),
+};
+export const AuditHistory: Story = {
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/audit-logs' } } },
+  render: () => (
+    <AdminFixture>
+      <AdminShell>
+        <AuditLogs />
+      </AdminShell>
+    </AdminFixture>
+  ),
+};
+export const EmptyAuditHistory: Story = {
+  render: () => (
+    <AdminFixture auditEmpty>
+      <div className='p-page-gutter'>
+        <AuditLogs />
       </div>
     </AdminFixture>
   ),

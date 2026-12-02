@@ -35,6 +35,8 @@ pnpm storybook           # http://localhost:6006
 
 Start PostgreSQL and `admin-be` using its README. Open [`/auth`](http://localhost:3001/auth) or [`/vi/auth`](http://localhost:3001/vi/auth). On first sign-in, enter your full name, replace the temporary password, and sign in again.
 
+Super administrators can open **Tracking → Audit logs** to review account changes and security events. Filter by date, action, actor ID or target ID. Expand an event to see its request ID and recorded changes. Dates use UTC+7.
+
 ## Deployment configuration
 
 - Set `NEXT_PUBLIC_APP_URL` to the public origin and include that origin in `admin-be`'s `APP_CORS_ORIGINS`.

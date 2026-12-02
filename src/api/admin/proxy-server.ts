@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { validationFailure } from '@/lib/validation/validation-messages';
 
+import { auditListQuery } from './audit-schema';
 import {
   accountSchema,
   changeRoleSchema,
@@ -26,6 +27,8 @@ const endpoints: Partial<Record<string, Endpoint>> = {
   'GET dashboard/recent-users': {},
   'GET dashboard/user-tracking': { query: z.strictObject({ windowMinutes: z.enum(['30', '60']).optional() }) },
   'GET roles': {},
+  'GET audit-logs': { query: auditListQuery },
+  'GET audit-logs/:id': {},
   'GET users': { query: listAccountsQuery },
   'POST users': { body: createAccountSchema },
   'PATCH users/:id': { body: accountSchema.partial() },
@@ -72,9 +75,9 @@ export async function proxyAdminRequest(
   { appOrigin, apiOrigin, upstream = fetch }: ProxyOptions
 ): Promise<Response> {
   const [resource, id] = path;
-  const userRecord = resource === 'users' && id !== undefined;
-  if (userRecord && !z.uuid().safeParse(id).success) return failure(404, 'NOT_FOUND', 'Not found');
-  const key = (userRecord ? ['users', ':id', ...path.slice(2)] : path).join('/');
+  const record = (resource === 'users' || resource === 'audit-logs') && id !== undefined;
+  if (record && !z.uuid().safeParse(id).success) return failure(404, 'NOT_FOUND', 'Not found');
+  const key = (record ? [resource, ':id', ...path.slice(2)] : path).join('/');
   const endpoint = endpoints[`${request.method} ${key}`];
   if (!endpoint) {
     return failure(404, 'NOT_FOUND', 'Not found');

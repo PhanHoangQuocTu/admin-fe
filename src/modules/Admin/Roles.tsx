@@ -20,6 +20,7 @@ const permissionLabels = {
   'admins:create': 'adminsCreate',
   'admins:assign-role': 'adminsAssignRole',
   'roles:read': 'rolesRead',
+  'audit:read': 'auditRead',
 } as const;
 
 export function Roles() {

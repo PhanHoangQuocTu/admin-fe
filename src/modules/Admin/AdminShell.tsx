@@ -2,6 +2,7 @@
 
 import {
   ChartNoAxesColumnIcon,
+  ClipboardListIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   SettingsIcon,
@@ -19,6 +20,8 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -34,13 +37,27 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { useSessionStore } from '@/stores';
 import { AdminError, AdminLoading } from './Feedback';
 
+const groups = ['overview', 'management', 'tracking', 'account'] as const;
 const navigation = [
-  { href: ROUTES.DASHBOARD, label: 'dashboard', Icon: LayoutDashboardIcon, permission: 'dashboard:read' },
-  { href: ROUTES.USERS, label: 'users', Icon: UsersIcon, permission: 'users:read' },
-  { href: ROUTES.USER_TRACKING, label: 'userTracking', Icon: ChartNoAxesColumnIcon, permission: 'users:read' },
-  { href: ROUTES.ADMINS, label: 'admins', Icon: ShieldCheckIcon, permission: 'admins:read' },
-  { href: ROUTES.ROLES, label: 'roles', Icon: ShieldIcon, permission: 'roles:read' },
-  { href: ROUTES.SETTINGS, label: 'settings', Icon: SettingsIcon },
+  {
+    group: 'overview',
+    href: ROUTES.DASHBOARD,
+    label: 'dashboard',
+    Icon: LayoutDashboardIcon,
+    permission: 'dashboard:read',
+  },
+  { group: 'management', href: ROUTES.USERS, label: 'users', Icon: UsersIcon, permission: 'users:read' },
+  { group: 'management', href: ROUTES.ADMINS, label: 'admins', Icon: ShieldCheckIcon, permission: 'admins:read' },
+  { group: 'management', href: ROUTES.ROLES, label: 'roles', Icon: ShieldIcon, permission: 'roles:read' },
+  {
+    group: 'tracking',
+    href: ROUTES.USER_TRACKING,
+    label: 'userTracking',
+    Icon: ChartNoAxesColumnIcon,
+    permission: 'users:read',
+  },
+  { group: 'tracking', href: ROUTES.AUDIT_LOGS, label: 'auditLogs', Icon: ClipboardListIcon, permission: 'audit:read' },
+  { group: 'account', href: ROUTES.SETTINGS, label: 'settings', Icon: SettingsIcon },
 ] as const;
 
 function AdminMenu({ pathname }: { pathname: string }) {
@@ -49,25 +66,35 @@ function AdminMenu({ pathname }: { pathname: string }) {
   const { setOpenMobile } = useSidebar();
 
   return (
-    <SidebarMenu>
-      {navigation.map((item) => {
-        if ('permission' in item && !permissions.includes(item.permission)) return null;
+    <nav aria-label={t('title')}>
+      {groups.map((group) => {
+        const items = navigation.filter(
+          (item) => item.group === group && (!('permission' in item) || permissions.includes(item.permission))
+        );
+        if (!items.length) return null;
         return (
-          <SidebarMenuItem key={item.href}>
-            <SidebarMenuButton asChild isActive={pathname === item.href}>
-              <Link
-                href={item.href}
-                aria-current={pathname === item.href ? 'page' : undefined}
-                onClick={() => setOpenMobile(false)}
-              >
-                <item.Icon aria-hidden='true' />
-                <span>{t(item.label)}</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          <SidebarGroup key={group}>
+            <SidebarGroupLabel id={`nav-${group}`}>{t(`navGroups.${group}`)}</SidebarGroupLabel>
+            <SidebarMenu aria-labelledby={`nav-${group}`}>
+              {items.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild isActive={pathname === item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={pathname === item.href ? 'page' : undefined}
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <item.Icon aria-hidden='true' />
+                      <span>{t(item.label)}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
         );
       })}
-    </SidebarMenu>
+    </nav>
   );
 }
 
@@ -165,7 +192,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {t('title')}
             </Link>
           </SidebarHeader>
-          <SidebarContent className='px-2'>
+          <SidebarContent>
             <AdminMenu pathname={pathname} />
           </SidebarContent>
           <SidebarFooter className='border-t p-4'>

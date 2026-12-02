@@ -5,6 +5,7 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   USERS: '/users',
   USER_TRACKING: '/user-tracking',
+  AUDIT_LOGS: '/audit-logs',
   ADMINS: '/admins',
   ROLES: '/roles',
   SETTINGS: '/settings',

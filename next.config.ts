@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/:path*', headers: [...security, ...(isProductionEnv ? [] : noindex)] },
       {
-        source: '/:locale(en|vi)?/:page(auth|dashboard|users|admins|roles|settings|user-tracking)',
+        source: '/:locale(en|vi)?/:page(auth|dashboard|users|admins|roles|settings|user-tracking|audit-logs)',
         headers: noindex,
       },
     ];
